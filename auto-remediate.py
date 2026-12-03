@@ -277,7 +277,10 @@ def clone_body(c: dict, old_image: dict, new_image_id: str) -> dict:
     img_env = set(img.get("Env") or [])
     cfg["Env"] = [e for e in cfg.get("Env") or [] if e not in img_env]
     img_labels = img.get("Labels") or {}
-    cfg["Labels"] = {k: v for k, v in (cfg.get("Labels") or {}).items() if img_labels.get(k) != v}
+    # Compose also stamps project/service/version onto images it builds. Keep them on the
+    # container, or Compose stops recognising it and the next `up` hits a name conflict.
+    cfg["Labels"] = {k: v for k, v in (cfg.get("Labels") or {}).items()
+                     if k.startswith("com.docker.compose.") or img_labels.get(k) != v}
     if "com.docker.compose.image" in cfg["Labels"]:
         cfg["Labels"]["com.docker.compose.image"] = new_image_id
     for key in ("Cmd", "Entrypoint", "WorkingDir", "User", "Healthcheck", "StopSignal", "Shell", "OnBuild"):
