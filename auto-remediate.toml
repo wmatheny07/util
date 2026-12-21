@@ -230,6 +230,25 @@ tests = [
   { type = "http", url = "http://127.0.0.1:8123/", network = "host" },
 ]
 
+[images."zwavejs/zwave-js-ui:latest"]
+strategy      = "pull"
+version_cmd   = "node -p 'require(\"/usr/src/app/package.json\").version'"
+max_jump      = "minor"
+backup_container_paths = ["/usr/src/app/store"]   # node cache, settings, network security keys
+ready_timeout = 180
+est_minutes   = 5
+tests = [
+  { type = "http", url = "http://zwave-js-ui:8091/", network = "mathenymanor.docker" },
+  # The UI (and /health/zwave) answers 200 even without the stick, so ask the websocket
+  # Home Assistant uses: it only reports a homeId once the driver is talking to the stick.
+  { type = "exec", container = "zwave-js-ui", cmd = ["node", "-e", """
+const w = new WebSocket("ws://127.0.0.1:3000");
+setTimeout(() => process.exit(1), 10000);
+w.onerror = () => process.exit(1);
+w.onmessage = (e) => process.exit(JSON.parse(e.data).homeId ? 0 : 1);
+"""] },
+]
+
 [images."homebridge/homebridge:latest"]
 strategy      = "pull"
 ready_timeout = 240
