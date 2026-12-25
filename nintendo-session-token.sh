@@ -7,7 +7,7 @@
 set -eu
 
 docker run --rm -it -e PIP_DISABLE_PIP_VERSION_CHECK=1 python:3.12-slim sh -c '
-pip install -q --root-user-action=ignore pynintendoparental==2.7.1 >/dev/null
+pip install -q --root-user-action=ignore pynintendoparental==2.7.2 >/dev/null
 # Code goes in a file so stdin stays free for pasting the link.
 cat > /tmp/login.py <<"PY"
 import asyncio, aiohttp
