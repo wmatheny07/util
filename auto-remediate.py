@@ -67,6 +67,10 @@ def sh(cmd: list[str], timeout: int = 600, check: bool = True, input_bytes: byte
         raise RemediationError(f"timed out after {timeout}s: {' '.join(cmd[:4])}")
     if check and r.returncode != 0:
         err = (r.stderr or b"").decode(errors="replace").strip().splitlines()
+        # The last line is often just "exit code: N"; the actual cause is further up
+        if len(err) > 1:
+            log.warning("%s stderr (last lines):\n    %s", " ".join(cmd[:4]),
+                        "\n    ".join(line[:300] for line in err[-25:]))
         raise RemediationError(f"{' '.join(cmd[:4])} failed (rc={r.returncode}): {err[-1] if err else ''}")
     return r
 
@@ -506,7 +510,7 @@ def remediate_image(ref: str, containers: list[dict], cfg: dict, ctx: dict) -> d
             sh(["docker", "pull", "-q", ref], timeout=1800)
         else:
             b = cfg["build"]
-            cmd = ["docker", "build", "--pull", "--no-cache", "-q", "-f", b["dockerfile"], "-t", ref]
+            cmd = ["docker", "build", "--pull", "--no-cache", "--progress=plain", "-f", b["dockerfile"], "-t", ref]
             for k, v in (b.get("args") or {}).items():
                 cmd += ["--build-arg", f"{k}={v}"]
             sh(cmd + [b["context"]], timeout=3600)
